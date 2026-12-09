@@ -1,22 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
- 
-<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>STAND Social</title>
-
 <link rel="manifest" href="/STAND/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/STAND/icon-192.png">
-<link rel="apple-touch-icon" href="/STAND/icon-192.png">
-
 <meta name="theme-color" content="#111111">
 <meta name="description" content="تواصل مع العالم عبر STAND">
-
-<style>
 
 <style>
 *{box-sizing:border-box}
@@ -42,11 +33,19 @@ nav button{background:none;color:#657187;font-size:13px}
 nav button.active{color:#168e88;font-weight:bold}
 .primary{background:#172238;color:white;border-radius:10px;padding:12px 18px}
 input,textarea{width:100%;padding:12px;border:1px solid #dce2eb;border-radius:10px;margin:8px 0;font:inherit}
-.hidden{display:none}
+.hidden{display:none!important}
 h3{margin-top:0}
 .muted{color:#8791a2;font-size:13px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:12px}
+.auth-tabs button{flex:1;padding:10px;border-radius:9px;background:#edf0f5;color:#526078}
+.auth-tabs button.active{background:#172238;color:white}
+.message{padding:10px;border-radius:9px;margin-top:10px;font-size:14px;line-height:1.6}
+.error{background:#ffe9e9;color:#a32222}
+.success{background:#e5f8ee;color:#17633a}
+button:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
+
 <body>
 <header>
  <div><div class="logo">ST</div><small>STAND SOCIAL</small></div>
@@ -60,11 +59,38 @@ h3{margin-top:0}
   <p>شارك لحظاتك، تواصل مع العالم، وكن جزءاً من مجتمع جديد.</p>
   <strong>Welcome to STAND</strong>
  </div>
+
+ <div class="card" id="authCard">
+  <h3>حسابك في STAND</h3>
+
+  <div id="authForms">
+   <div class="auth-tabs">
+    <button id="loginTab" class="active" onclick="setAuthMode('login')">تسجيل الدخول</button>
+    <button id="registerTab" onclick="setAuthMode('register')">إنشاء حساب</button>
+   </div>
+
+   <form id="authForm" onsubmit="submitAuth(event)">
+    <input id="email" type="email" placeholder="البريد الإلكتروني" required>
+    <input id="username" class="hidden" type="text" minlength="3" maxlength="30" placeholder="اسم المستخدم">
+    <input id="password" type="password" minlength="8" maxlength="128" placeholder="كلمة المرور" required>
+    <button class="primary" id="authSubmit" type="submit">دخول</button>
+   </form>
+   <div id="authMessage" class="hidden message"></div>
+  </div>
+
+  <div id="loggedIn" class="hidden">
+   <p>مرحباً بك، <b id="accountUsername"></b> 👋</p>
+   <p class="muted" id="accountEmail"></p>
+   <button class="primary" onclick="logout()">تسجيل الخروج</button>
+  </div>
+ </div>
+
  <div class="card">
   <h3>ماذا يدور في ذهنك؟</h3>
   <textarea id="newPost" rows="2" placeholder="شارك منشوراً جديداً..."></textarea>
   <button class="primary" onclick="publish()">نشر المنشور</button>
  </div>
+
  <div id="feed">
   <article class="card">
    <div class="user"><div class="avatar">S</div><div><b>STAND Official</b><small>الحساب الرسمي · الآن</small></div></div>
@@ -72,11 +98,13 @@ h3{margin-top:0}
    <div class="post-image">STAND</div>
    <div class="actions"><button onclick="like(this)">♡ إعجاب <span>0</span></button><button onclick="comment()">💬 تعليق</button><button onclick="share()">↗ مشاركة</button></div>
   </article>
+
   <article class="card">
    <div class="user"><div class="avatar">A</div><div><b>Ahmed</b><small>منذ 10 دقائق</small></div></div>
    <div class="post">كل بداية جميلة تحتاج إلى حلم وإصرار. ✨</div>
    <div class="actions"><button onclick="like(this)">♡ إعجاب <span>0</span></button><button onclick="comment()">💬 تعليق</button><button onclick="share()">↗ مشاركة</button></div>
   </article>
+
   <article class="card">
    <div class="user"><div class="avatar">M</div><div><b>Mohammed</b><small>منذ ساعة</small></div></div>
    <div class="post">مرحباً بالعالم من STAND 🌍</div>
@@ -86,20 +114,28 @@ h3{margin-top:0}
 </section>
 
 <section id="search" class="hidden">
- <div class="card"><h3>اكتشف STAND</h3><input id="searchBox" placeholder="ابحث عن الأشخاص والمنشورات..." oninput="searchPosts()"><div id="searchResult" class="muted">اكتب كلمة للبحث في المنشورات.</div></div>
+ <div class="card">
+  <h3>اكتشف STAND</h3>
+  <input id="searchBox" placeholder="ابحث عن الأشخاص والمنشورات..." oninput="searchPosts()">
+  <div id="searchResult" class="muted">اكتب كلمة للبحث في المنشورات.</div>
+ </div>
 </section>
 
 <section id="create" class="hidden">
- <div class="card"><h3>إنشاء منشور</h3><textarea id="createText" rows="5" placeholder="ماذا تريد أن تشارك مع العالم؟"></textarea><button class="primary" onclick="publishFromCreate()">نشر الآن</button></div>
+ <div class="card">
+  <h3>إنشاء منشور</h3>
+  <textarea id="createText" rows="5" placeholder="ماذا تريد أن تشارك مع العالم؟"></textarea>
+  <button class="primary" onclick="publishFromCreate()">نشر الآن</button>
+ </div>
 </section>
 
 <section id="profile" class="hidden">
  <div class="card" style="text-align:center;padding:30px 15px">
   <div class="avatar" style="width:75px;height:75px;margin:auto;font-size:30px">S</div>
-  <h2>عضو STAND</h2><p class="muted">@stand_user</p>
+  <h2 id="profileName">عضو STAND</h2>
+  <p class="muted" id="profileEmail">@stand_user</p>
   <p>مرحباً بك في مجتمع STAND</p>
-  <div>0 المتابعون　 |　 0 أتابع</div>
-  <p class="muted">هذا ملف تجريبي للعرض فقط</p>
+  <p class="muted">بيانات الحساب تُعرض من الخادم عند تسجيل الدخول.</p>
  </div>
 </section>
 
@@ -117,12 +153,143 @@ h3{margin-top:0}
 </nav>
 
 <script>
+const API_BASE = "https://stand-api-36304.containers.snapdeploy.app";
+
+let authMode = "login";
+let currentUser = null;
+
 function showPage(id,btn){
  document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
  document.getElementById(id).classList.remove('hidden');
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  btn.classList.add('active');
 }
+
+function setAuthMode(mode){
+ authMode = mode;
+ document.getElementById('loginTab').classList.toggle('active',mode==='login');
+ document.getElementById('registerTab').classList.toggle('active',mode==='register');
+ document.getElementById('username').classList.toggle('hidden',mode!=='register');
+ document.getElementById('username').required = mode==='register';
+ document.getElementById('authSubmit').textContent =
+  mode==='register' ? 'إنشاء الحساب' : 'دخول';
+ showAuthMessage('');
+}
+
+function showAuthMessage(message,type='error'){
+ const box=document.getElementById('authMessage');
+ box.textContent=message;
+ box.className=message ? 'message '+type : 'hidden message';
+}
+
+async function submitAuth(event){
+ event.preventDefault();
+
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const username=document.getElementById('username').value.trim();
+ const button=document.getElementById('authSubmit');
+
+ if(password.length<8){
+  showAuthMessage('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+  return;
+ }
+
+ if(authMode==='register' && !/^[A-Za-z0-9_.]{3,30}$/.test(username)){
+  showAuthMessage('اسم المستخدم يجب أن يكون من 3 إلى 30 حرفاً، ويسمح بالأحرف الإنجليزية والأرقام والشرطة السفلية والنقطة.');
+  return;
+ }
+
+ const endpoint = authMode==='register' ? '/auth/register' : '/auth/login';
+
+ const payload = authMode==='register'
+  ? {email,username,password}
+  : {email,password};
+
+ button.disabled=true;
+ button.textContent='يرجى الانتظار...';
+ showAuthMessage('');
+
+ try{
+  const response=await fetch(API_BASE+endpoint,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload)
+  });
+
+  const result=await response.json();
+
+  if(!response.ok){
+   let message=result.detail || 'تعذر إكمال العملية.';
+   if(Array.isArray(message)){
+    message=message.map(item=>item.msg).join('، ');
+   }
+   throw new Error(message);
+  }
+
+  localStorage.setItem('stand_token',result.access_token);
+  localStorage.setItem('stand_user',JSON.stringify(result.user));
+
+  currentUser=result.user;
+  updateAccountUI();
+  showAuthMessage(
+   authMode==='register' ? 'تم إنشاء حسابك بنجاح! أهلاً بك في STAND.' : 'تم تسجيل الدخول بنجاح!',
+   'success'
+  );
+
+  document.getElementById('password').value='';
+ }catch(error){
+  showAuthMessage(error.message || 'حدث خطأ في الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.');
+ }finally{
+  button.disabled=false;
+  button.textContent=authMode==='register' ? 'إنشاء الحساب' : 'دخول';
+ }
+}
+
+function updateAccountUI(){
+ const forms=document.getElementById('authForms');
+ const loggedIn=document.getElementById('loggedIn');
+
+ if(currentUser){
+  forms.classList.add('hidden');
+  loggedIn.classList.remove('hidden');
+  document.getElementById('accountUsername').textContent=currentUser.username;
+  document.getElementById('accountEmail').textContent=currentUser.email;
+  document.getElementById('profileName').textContent=currentUser.username;
+  document.getElementById('profileEmail').textContent=currentUser.email;
+ }else{
+  forms.classList.remove('hidden');
+  loggedIn.classList.add('hidden');
+  document.getElementById('profileName').textContent='عضو STAND';
+  document.getElementById('profileEmail').textContent='@stand_user';
+ }
+}
+
+function logout(){
+ localStorage.removeItem('stand_token');
+ localStorage.removeItem('stand_user');
+ currentUser=null;
+ updateAccountUI();
+ showAuthMessage('تم تسجيل الخروج من الحساب.','success');
+ setAuthMode('login');
+}
+
+function restoreSession(){
+ const savedUser=localStorage.getItem('stand_user');
+ const token=localStorage.getItem('stand_token');
+
+ if(token && savedUser){
+  try{
+   currentUser=JSON.parse(savedUser);
+  }catch{
+   currentUser=null;
+   localStorage.removeItem('stand_user');
+   localStorage.removeItem('stand_token');
+  }
+ }
+ updateAccountUI();
+}
+
 function like(btn){
  let count=btn.querySelector('span');
  let liked=btn.dataset.liked==='yes';
@@ -130,35 +297,55 @@ function like(btn){
  btn.dataset.liked=liked?'no':'yes';
  btn.firstChild.textContent=liked?'♡ إعجاب ':'♥ أعجبني ';
 }
-function comment(){alert('قسم التعليقات قيد التطوير في النسخة التجريبية.');}
-function share(){alert('يمكنك مشاركة رابط STAND بعد تفعيل المشاركة.');}
+
+function comment(){
+ alert('قسم التعليقات قيد التطوير.');
+}
+
+function share(){
+ alert('يمكنك مشاركة رابط STAND بعد تفعيل المشاركة.');
+}
+
 function addPost(text){
- if(!text.trim()){alert('اكتب شيئاً قبل النشر');return;}
+ if(!text.trim()){
+  alert('اكتب شيئاً قبل النشر');
+  return;
+ }
+
  let article=document.createElement('article');
  article.className='card';
- article.innerHTML='<div class="user"><div class="avatar">S</div><div><b>عضو STAND</b><small>الآن · منشور تجريبي</small></div></div><div class="post"></div><div class="actions"><button onclick="like(this)">♡ إعجاب <span>0</span></button><button onclick="comment()">💬 تعليق</button><button onclick="share()">↗ مشاركة</button></div>';
+ article.innerHTML='<div class="user"><div class="avatar">S</div><div><b>عضو STAND</b><small>الآن · منشور تجريبي محلي</small></div></div><div class="post"></div><div class="actions"><button onclick="like(this)">♡ إعجاب <span>0</span></button><button onclick="comment()">💬 تعليق</button><button onclick="share()">↗ مشاركة</button></div>';
  article.querySelector('.post').textContent=text;
  document.getElementById('feed').prepend(article);
  document.getElementById('newPost').value='';
  document.getElementById('createText').value='';
- alert('تمت إضافة المنشور للعرض التجريبي!');
+ alert('تمت إضافة المنشور للعرض التجريبي فقط.');
  showPage('home',document.querySelector('nav button'));
 }
-function publish(){addPost(document.getElementById('newPost').value);}
-function publishFromCreate(){addPost(document.getElementById('createText').value);}
+
+function publish(){
+ addPost(document.getElementById('newPost').value);
+}
+
+function publishFromCreate(){
+ addPost(document.getElementById('createText').value);
+}
+
 function searchPosts(){
  let q=document.getElementById('searchBox').value.toLowerCase();
  let posts=[...document.querySelectorAll('#feed .card')];
  let found=posts.filter(p=>p.innerText.toLowerCase().includes(q));
- document.getElementById('searchResult').textContent=q?(found.length+' منشور مطابق'): 'اكتب كلمة للبحث في المنشورات.';
+ document.getElementById('searchResult').textContent=
+  q ? found.length+' منشور مطابق' : 'اكتب كلمة للبحث في المنشورات.';
+}
+
+restoreSession();
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("/STAND/sw.js");
+ });
 }
 </script>
- <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/STAND/sw.js");
-  });
-}
- </script>
 </body>
 </html>
