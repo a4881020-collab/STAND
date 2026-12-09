@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "stand-v3";
+const CACHE_NAME = "stand-v4";
 
 const FILES = [
   "/STAND/",
